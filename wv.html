@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wave Visualizer</title>
+  <style>
+:root {
+  --primary: #4f8cff;
+  --primary-dark: #2851a3;
+  --accent: #ffd166;
+  --bg: #111827;
+  --surface: #1f2937;
+  --text: #e5e7eb;
+  --text-light: #9ca3af;
+  --border: #374151;
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  --font-main: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-main);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+body {
+  min-height: 100vh;
+  width: 100vw;
+  overflow-x: hidden;
+}
+#wave-root {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  grid-template-rows: 1fr;
+  gap: 2rem;
+  height: 100vh;
+  padding: 0;
+  background: var(--bg);
+}
+@media (max-width: 900px) {
+  #wave-root {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 1rem;
+    height: auto;
+    min-height: 100vh;
+  }
+}
+.controls-panel {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 420px;
+  height: 100vh;
+  padding: 1rem;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .controls-panel {
+    max-width: 100vw;
+    width: 100vw;
+    height: auto;
+    min-height: unset;
+    border-radius: 0;
+    padding: 1.2rem 0.7rem;
+  }
+}
+.controls-panel h3 {
+  margin-top: 0;
+  margin-bottom: 0.35rem;
+  color: var(--primary-dark);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+#waveList {
+  flex: 1 1 14rem;
+  min-height: 14rem;
+  overflow-y: auto;
+  margin-top: 0;
+  padding-right: 0.5rem;
+}
+label {
+  display: block;
+  color: var(--text-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0.2rem 0;
+}
+.global-controls {
+  flex: 0 0 auto;
+}
+.visualization-controls {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(17,24,39,0.52);
+  padding: 0.65rem 0.75rem;
+}
+.visualization-toolbar {
+  display: grid;
+  grid-template-columns: minmax(22rem, auto) minmax(20rem, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 1.25rem;
+  row-gap: 0.25rem;
+  align-items: center;
+}
+.visualization-controls .control-section {
+  margin-bottom: 0;
+}
+.playback-controls {
+  display: contents;
+}
+.playback-controls .button-group {
+  grid-column: 1;
+  grid-row: 1;
+}
+.grid-controls {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+}
+.grid-controls label {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.grid-controls .input-group {
+  margin: 0;
+}
+.recording-status {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 1rem;
+  margin-top: 0;
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1rem;
+  text-align: center;
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .visualization-toolbar {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .playback-controls .button-group {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .recording-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .grid-controls {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+.control-section {
+  margin-bottom: 0.55rem;
+}
+.preset-section {
+  margin-bottom: 0.45rem;
+}
+.preset-section label {
+  font-size: 0.78rem;
+  margin-bottom: 0.15rem;
+}
+.utility-drawer {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(17,24,39,0.42);
+  margin-bottom: 0.45rem;
+}
+.utility-drawer summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  list-style-position: inside;
+  padding: 0.55rem 0.7rem;
+}
+.utility-drawer[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+.utility-drawer-content {
+  padding: 0.65rem 0.7rem 0.7rem;
+}
+.control-row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  gap: 0.25rem 0.6rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.control-row > label {
+  margin: 0;
+}
+.input-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+.unit {
+  color: var(--text-light);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  line-height: 1;
+}
+.wave-entry {
+  background: var(--bg);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(79,140,255,0.06);
+  border: 1.5px solid var(--border);
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  transition: border 0.2s;
+}
+.wave-entry.selected {
+  border-color: var(--primary);
+}
+.wave-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.15rem 0.55rem;
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+  cursor: pointer;
+}
+.wave-entry.expanded .wave-summary {
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(55,65,81,0.72);
+}
+.wave-summary::after {
+  content: "";
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 2px solid var(--text-light);
+  border-bottom: 2px solid var(--text-light);
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease;
+}
+.wave-entry.expanded .wave-summary::after {
+  transform: rotate(45deg);
+}
+.wave-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.wave-color-dot {
+  grid-row: 1 / span 2;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--wave-color, var(--primary));
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.12);
+}
+.wave-summary-title {
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wave-summary-meta {
+  min-width: 0;
+  color: var(--text-light);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wave-details {
+  display: none;
+}
+.wave-entry.expanded .wave-details {
+  display: block;
+}
+.add-btn {
+  width: 100%;
+  margin-top: 0;
+  padding: 0.6rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(79,140,255,0.10);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.add-btn:hover {
+  background: var(--primary-dark);
+}
+button, input, select, textarea {
+  font-family: inherit;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  margin: 0.2rem 0;
+  transition: border 0.2s;
+}
+input[type="range"] {
+  padding: 0;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+.remove-btn {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.remove-btn:hover {
+  background: #dc2626;
+}
+.control-btn {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: none;
+  margin: 0;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.control-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.control-btn:hover {
+  background: var(--primary-dark);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.button-icon {
+  position: relative;
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+.button-icon.pause::before,
+.button-icon.pause::after {
+  content: "";
+  position: absolute;
+  top: 0.05rem;
+  bottom: 0.05rem;
+  width: 0.26rem;
+  background: currentColor;
+  border-radius: 1px;
+}
+.button-icon.pause::before {
+  left: 0.12rem;
+}
+.button-icon.pause::after {
+  right: 0.12rem;
+}
+.button-icon.play {
+  width: 0;
+  height: 0;
+  border-top: 0.45rem solid transparent;
+  border-bottom: 0.45rem solid transparent;
+  border-left: 0.72rem solid currentColor;
+}
+.button-icon.record {
+  border-radius: 999px;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239,68,68,0.18);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  background: #1f2937;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 8px;
+}
+
+.visualization-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  justify-content: flex-start;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+  height: 100vh;
+  padding: 2rem 2rem 2rem 0;
+  background: transparent;
+}
+@media (max-width: 900px) {
+  .visualization-panel {
+    height: auto;
+    min-height: 50vh;
+    padding: 0 0 2rem 0;
+  }
+}
+.visualization-svg {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1.5px solid var(--border);
+  margin-bottom: 0;
+  display: block;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .visualization-svg {
+    min-height: 220px;
+  }
+}
+.k-space {
+  width: min(100%, 340px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  flex: 0 0 auto;
+  align-self: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.38);
+  border: 1.5px solid var(--border);
+  margin-bottom: 0;
+  display: block;
+  object-fit: contain;
+}
+.k-vector {
+  cursor: grab;
+}
+.k-vector.dragging {
+  cursor: grabbing;
+}
+.k-vector-line,
+.k-vector-handle {
+  pointer-events: none;
+}
+.k-vector-hit-line {
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+}
+.k-vector-hit-handle {
+  fill: transparent;
+  pointer-events: all;
+}
+.k-vector-handle {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.k-vector.selected .k-vector-handle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.k-vector:hover .k-vector-handle {
+  stroke: #fff;
+}
+@media (max-width: 900px) {
+  .k-space {
+    width: min(100%, 300px);
+  }
+}
+
+@media (max-height: 800px) and (min-width: 901px) {
+  .controls-panel {
+    padding: 0.75rem;
+    gap: 0.45rem;
+  }
+  .k-space {
+    width: min(100%, 300px);
+  }
+  #waveList {
+    min-height: 12rem;
+  }
+}
+
+/* Responsive tweaks for mobile */
+@media (max-width: 600px) {
+  #wave-root {
+    gap: 0.5rem;
+  }
+  .controls-panel, .visualization-panel {
+    padding: 0.5rem 0.2rem;
+  }
+  .k-space {
+    width: min(100%, 240px);
+    height: auto;
+  }
+}
+</style>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+	    <script>
+        // Inline GIF.js Web Worker
+        var gifWorker = function () {
+            var b64 = function(r) {
+                for (var n = [], t = 0; t < r.length; t++) n[t] = String.fromCharCode(r[t]);
+                return btoa(n.join(""))
+            };
+            onmessage = function(r) {
+                var n = r.data;
+                if (n.cmd === "getResult") postMessage({
+                    result: b64(n.data),
+                    frameNum: n.frameNum
+                });
+                else if (n.cmd === "ping") postMessage("pong")
+            }
+        }.toString();
+        
+        // Create a Blob containing the worker code
+        var blob = new Blob(
+            ['(', gifWorker, ')()'],
+            {type: 'application/javascript'}
+        );
+        
+        // Create a URL for the blob
+        var workerScript = URL.createObjectURL(blob);
+    </script>
+  </head>
+  <body>
+    <div id="wave-root">
+      <aside class="controls-panel">
+        <h3>K-Space Map</h3>
+        <svg id="kSpace" class="k-space" width="370" height="370" viewBox="0 0 370 370">
+          <defs>
+            <marker id="kArrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto-start-reverse">
+              <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" class="arrow-marker"/>
+            </marker>
+          </defs>
+        </svg>
+        <button id="addWave" class="add-btn" type="button">Add New Wave</button>
+        <div id="waveList"></div>
+      </aside>
+      <main class="visualization-panel">
+        <svg id="waveAnimation" class="visualization-svg" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+              <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" class="arrow-marker"/>
+            </marker>
+          </defs>
+        </svg>
+      </main>
+    </div>
+    <script>
+// Helper functions - define these outside the class
+function rgbToHsl(r, g, b) {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    let h, s, l = (max + min) / 2;
+
+    if (max === min) {
+        h = s = 0;
+    } else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        
+        switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+    }
+
+    return [h, s, l];
+}
+
+function hslToRgb(h, s, l) {
+    let r, g, b;
+
+    if (s === 0) {
+        r = g = b = l;
+    } else {
+        const hue2rgb = (p, q, t) => {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            if (t < 1/6) return p + (q - p) * 6 * t;
+            if (t < 1/2) return q;
+            if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+            return p;
+        };
+
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+    }
+
+    return [
+        Math.round(r * 255),
+        Math.round(g * 255),
+        Math.round(b * 255)
+    ];
+}
+
+class FrameDownloader {
+    constructor() {
+        this.isRecording = false;
+        this.frames = [];
+        this.recordingFrames = 0;
+        this.maxFrames = 0;
+    }
+
+    startRecording(visualizer, maxFrames) {
+        this.isRecording = true;
+        this.frames = [];
+        this.recordingFrames = 0;
+        this.maxFrames = maxFrames;
+        
+        const originalTime = visualizer.currentTime;
+        const originalPausedState = visualizer.isPaused;
+        
+        visualizer.currentTime = 0;
+        visualizer.totalPausedTime = 0;
+        visualizer.isPaused = true;
+        
+        const recordButton = document.getElementById('recordGif');
+        recordButton.disabled = true;
+        recordButton.querySelector('.button-label').textContent = 'Recording...';
+        document.getElementById('recordingStatus').style.visibility = 'visible';
+        
+        this.captureFrame(visualizer, originalTime, originalPausedState);
+    }
+
+    captureFrame(visualizer, originalTime, originalPausedState) {
+        if (!this.isRecording || this.recordingFrames >= this.maxFrames) {
+            this.finishRecording(visualizer, originalTime, originalPausedState);
+            return;
+        }
+
+        const period = 2 * Math.PI / visualizer.waves[0].freq;
+        const frameTime = (this.recordingFrames / this.maxFrames) * period;
+        
+        visualizer.currentTime = frameTime;
+        visualizer.forceRender();
+
+        const svgData = new XMLSerializer().serializeToString(visualizer.svg);
+        const img = new Image();
+        
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1200;  // Keep high resolution
+            canvas.height = 1200;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] === 0 && data[i + 1] === 0 && data[i + 2] === 0) continue;
+                
+                const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+                const newS = Math.min(1, s * 1.5);  // Increase saturation by 50%
+                const newL = Math.min(1, l * 1.2);  // Increase brightness by 20%
+                const [newR, newG, newB] = hslToRgb(h, newS, newL);
+                
+                data[i] = newR;
+                data[i + 1] = newG;
+                data[i + 2] = newB;
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+            
+            // Convert to JPEG with quality setting of 0.9 for high quality
+            canvas.toBlob(blob => {
+                this.frames.push(blob);
+                this.recordingFrames++;
+                document.getElementById('frameCount').textContent = 
+                    `${this.recordingFrames}/${this.maxFrames}`;
+                
+                setTimeout(() => this.captureFrame(visualizer, originalTime, originalPausedState), 0);
+            }, 'image/jpeg', 1);  // Changed to JPEG with 0.9 quality for better visual fidelity
+        };
+        
+        img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    }
+
+    finishRecording(visualizer, originalTime, originalPausedState) {
+        visualizer.currentTime = originalTime;
+        visualizer.isPaused = originalPausedState;
+        this.isRecording = false;
+        
+        const zip = new JSZip();
+        
+        this.frames.forEach((blob, index) => {
+            const paddedIndex = String(index).padStart(4, '0');
+            zip.file(`frame_${paddedIndex}.jpg`, blob);  // Changed extension to jpg
+        });
+        
+        zip.generateAsync({
+            type: 'blob',
+            compression: 'DEFLATE',
+            compressionOptions: {
+                level: 6  // Balanced compression
+            }
+        }).then(blob => {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'wave-frames.zip';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            this.resetRecordingUI();
+        });
+    }
+
+    resetRecordingUI() {
+        const recordButton = document.getElementById('recordGif');
+        recordButton.disabled = false;
+        recordButton.querySelector('.button-label').textContent = 'Record Frames';
+        document.getElementById('recordingStatus').style.visibility = 'hidden';
+    }
+}
+		class PlaneWave {
+			constructor(kx, ky, freq, phase, amplitude, type = 'plane', chirality = 1, isLongitudinal = false) {
+				this.kx = kx;
+				this.ky = ky;
+				this.freq = freq;
+				this.phase = phase;
+				this.amplitude = amplitude;
+				this.type = type;
+				this.chirality = chirality;
+				this.isLongitudinal = isLongitudinal;
+			}
+		
+			evaluate(x, y, t) {
+				// Calculate normalized k-vector components
+				const k = Math.sqrt(this.kx * this.kx + this.ky * this.ky);
+				const kxNorm = k !== 0 ? this.kx / k : 0;
+				const kyNorm = k !== 0 ? this.ky / k : 0;
+		
+				// Calculate phase
+				// For a wave propagating in direction of k, phase should decrease in k direction
+				const phase = this.kx * x + this.ky * y - this.freq * t + this.phase;
+				
+				switch (this.type) {
+					case 'bloch':
+						return {
+							x: -this.amplitude * kyNorm * Math.cos(phase),
+							y: this.amplitude * kxNorm * Math.cos(phase),
+							z: this.amplitude * Math.sin(phase) * this.chirality
+						};
+						
+					case 'neel':
+						return {
+							x: this.amplitude * kxNorm * Math.cos(phase),
+							y: this.amplitude * kyNorm * Math.cos(phase),
+							z: this.amplitude * Math.sin(phase) * this.chirality
+						};
+						
+					default: // plane wave
+						if (this.isLongitudinal) {
+							// Oscillate parallel to k
+							return {
+								x: this.amplitude * kxNorm * Math.cos(phase),
+								y: this.amplitude * kyNorm * Math.cos(phase),
+								z: 0
+							};
+						} else {
+							// Oscillate perpendicular to k
+							return {
+								x: -this.amplitude * kyNorm * Math.cos(phase),
+								y: this.amplitude * kxNorm * Math.cos(phase),
+								z: 0
+							};
+						}
+				}
+			}
+		}
+		
+		class KSpaceMap {
+			constructor(svg, onClick, onVectorDrag, onVectorSelect) {
+				this.svg = svg;
+				this.onVectorDrag = onVectorDrag;
+				this.onVectorSelect = onVectorSelect;
+				this.vectors = new Map();
+				this.draggingVectorId = null;
+				this.hasDragged = false;
+				this.suppressNextClick = false;
+				this.selectedVectorId = null;
+				const viewBox = svg.viewBox.baseVal;
+				this.width = viewBox?.width || 370;
+				this.height = viewBox?.height || 370;
+				this.center = { x: this.width/2, y: this.height/2 };
+				this.scale = Math.min(this.width, this.height) / 9.25;
+				this.edgePadding = 7;
+				
+				while (svg.firstChild) {
+					svg.removeChild(svg.firstChild);
+				}
+				
+				this.drawGrid();
+				
+				svg.addEventListener('click', (e) => {
+					if (this.suppressNextClick) {
+						this.suppressNextClick = false;
+						return;
+					}
+					const { kx, ky } = this.vectorFromClientPoint(e.clientX, e.clientY);
+					onClick(kx, ky);
+				});
+
+				svg.addEventListener('pointermove', (e) => this.handlePointerMove(e));
+				svg.addEventListener('pointerup', (e) => this.finishDrag(e));
+				svg.addEventListener('pointercancel', (e) => this.finishDrag(e));
+			}
+
+			clientPointToSvg(clientX, clientY) {
+				const point = this.svg.createSVGPoint();
+				point.x = clientX;
+				point.y = clientY;
+				return point.matrixTransform(this.svg.getScreenCTM().inverse());
+			}
+
+			beginDrag(id, event) {
+				event.preventDefault();
+				event.stopPropagation();
+				this.draggingVectorId = id;
+				this.hasDragged = false;
+				this.onVectorSelect?.(id);
+				this.vectors.get(id)?.group.classList.add('dragging');
+				if (this.svg.setPointerCapture) {
+					this.svg.setPointerCapture(event.pointerId);
+				}
+			}
+
+			handlePointerMove(event) {
+				if (this.draggingVectorId === null) {
+					return;
+				}
+
+				event.preventDefault();
+				this.hasDragged = true;
+				const { kx, ky } = this.vectorFromClientPoint(event.clientX, event.clientY);
+				this.setVectorPosition(this.draggingVectorId, kx, ky);
+				this.onVectorDrag?.(this.draggingVectorId, kx, ky);
+			}
+
+			finishDrag(event) {
+				if (this.draggingVectorId === null) {
+					return;
+				}
+
+				this.vectors.get(this.draggingVectorId)?.group.classList.remove('dragging');
+				this.suppressNextClick = this.hasDragged;
+				this.draggingVectorId = null;
+				this.hasDragged = false;
+				if (this.suppressNextClick) {
+					setTimeout(() => {
+						this.suppressNextClick = false;
+					}, 0);
+				}
+				if (this.svg.releasePointerCapture && this.svg.hasPointerCapture?.(event.pointerId)) {
+					this.svg.releasePointerCapture(event.pointerId);
+				}
+			}
+
+			vectorFromClientPoint(clientX, clientY) {
+				const point = this.clampPoint(this.clientPointToSvg(clientX, clientY));
+				return {
+					kx: (point.x - this.center.x) / this.scale,
+					ky: (point.y - this.center.y) / this.scale
+				};
+			}
+
+			clamp(value, min, max) {
+				return Math.min(max, Math.max(min, value));
+			}
+
+			clampPoint(point) {
+				return {
+					x: this.clamp(point.x, this.edgePadding, this.width - this.edgePadding),
+					y: this.clamp(point.y, this.edgePadding, this.height - this.edgePadding)
+				};
+			}
+
+			pointFromVector(kx, ky) {
+				return this.clampPoint({
+					x: this.center.x + kx * this.scale,
+					y: this.center.y + ky * this.scale
+				});
+			}
+
+			setVectorPosition(id, kx, ky) {
+				const vector = this.vectors.get(id);
+				if (!vector) {
+					return;
+				}
+
+				const { x: x2, y: y2 } = this.pointFromVector(kx, ky);
+				[vector.line, vector.hitLine].forEach((line) => {
+					line.setAttribute("x2", x2);
+					line.setAttribute("y2", y2);
+				});
+				[vector.handle, vector.hitHandle].forEach((circle) => {
+					circle.setAttribute("cx", x2);
+					circle.setAttribute("cy", y2);
+				});
+			}
+		
+			updateVector(id, kx, ky, color) {
+				if (this.vectors.has(id)) {
+					this.svg.removeChild(this.vectors.get(id).group);
+				}
+				
+				const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+				group.classList.add('k-vector');
+				group.dataset.id = id;
+
+				const vector = document.createElementNS("http://www.w3.org/2000/svg", "line");
+				vector.setAttribute("x1", this.center.x);
+				vector.setAttribute("y1", this.center.y);
+				vector.classList.add('k-vector-line');
+				vector.setAttribute("stroke", color);
+				vector.setAttribute("stroke-width", "2");
+
+				const hitLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+				hitLine.setAttribute("x1", this.center.x);
+				hitLine.setAttribute("y1", this.center.y);
+				hitLine.classList.add('k-vector-hit-line');
+
+				const handle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+				handle.classList.add('k-vector-handle');
+				handle.setAttribute("r", "5.5");
+				handle.setAttribute("fill", color);
+
+				const hitHandle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+				hitHandle.classList.add('k-vector-hit-handle');
+				hitHandle.setAttribute("r", "13");
+
+				group.appendChild(vector);
+				group.appendChild(handle);
+				group.appendChild(hitLine);
+				group.appendChild(hitHandle);
+				group.addEventListener('pointerdown', (event) => this.beginDrag(id, event));
+				group.addEventListener('click', (event) => {
+					event.stopPropagation();
+					this.suppressNextClick = false;
+					this.onVectorSelect?.(id);
+				});
+
+				this.svg.appendChild(group);
+				this.vectors.set(id, { group, line: vector, hitLine, handle, hitHandle });
+				this.setVectorPosition(id, kx, ky);
+				group.classList.toggle('selected', this.selectedVectorId === id);
+			}
+
+			setSelectedVector(id) {
+				this.selectedVectorId = id;
+				this.vectors.forEach((vector, vectorId) => {
+					vector.group.classList.toggle('selected', vectorId === id);
+				});
+			}
+		
+			drawGrid() {
+				// Grid code remains the same
+				const axis = document.createElementNS("http://www.w3.org/2000/svg", "g");
+				axis.innerHTML = `
+					<line x1="0" y1="${this.center.y}" x2="${this.width}" y2="${this.center.y}" 
+						stroke="white" stroke-width="1" stroke-dasharray="4"/>
+					<line x1="${this.center.x}" y1="0" x2="${this.center.x}" y2="${this.height}" 
+						stroke="white" stroke-width="1" stroke-dasharray="4"/>
+				`;
+				this.svg.appendChild(axis);
+				
+				for (let r = 1; r <= 4; r++) {
+					const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+					circle.setAttribute("cx", this.center.x);
+					circle.setAttribute("cy", this.center.y);
+					circle.setAttribute("r", r * this.scale);
+					circle.setAttribute("stroke", "white");
+					circle.setAttribute("stroke-width", "1");
+					circle.setAttribute("fill", "none");
+					circle.setAttribute("stroke-dasharray", "4");
+					this.svg.appendChild(circle);
+				}
+			}
+		
+			removeVector(id) {
+				if (this.vectors.has(id)) {
+					this.svg.removeChild(this.vectors.get(id).group);
+					this.vectors.delete(id);
+				}
+			}
+		
+			clearAllVectors() {
+				this.vectors.forEach((vector) => {
+					this.svg.removeChild(vector.group);
+				});
+				this.vectors.clear();
+				this.selectedVectorId = null;
+			}
+		}
+
+class WaveVisualizer {
+    constructor() {
+        this.waves = [];
+        this.svg = document.getElementById('waveAnimation');
+        this.width = 1200;
+        this.height = 1200;
+        this.gridSize = 40;
+        this.vectors = [];
+        this.isPaused = false;
+        this.zIndicatorScale = 20;
+        
+        this.currentTime = 0;
+        this.lastFrameTime = performance.now();
+        this.totalPausedTime = 0;
+        this.pauseTime = 0;
+        
+        this.initializeSVG();
+        this.setupVectorsAndCircles();
+        this.animate();
+    }
+
+    initializeSVG() {
+        this.svg.innerHTML = '';
+        
+        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+        defs.innerHTML = `
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            </pattern>
+        `;
+        this.svg.appendChild(defs);
+
+        // Add solid black background
+        const blackBackground = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        blackBackground.setAttribute("width", "100%");
+        blackBackground.setAttribute("height", "100%");
+        blackBackground.setAttribute("fill", "black");
+        this.svg.appendChild(blackBackground);
+
+        // Add grid overlay
+        const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        background.setAttribute("width", "100%");
+        background.setAttribute("height", "100%");
+        background.setAttribute("fill", "url(#grid)");
+        this.svg.appendChild(background);
+    }
+
+    setupVectorsAndCircles() {
+        // Clear all existing vectors first
+        while (this.svg.lastChild) {
+            this.svg.removeChild(this.svg.lastChild);
+        }
+
+        // Reinitialize SVG with background and grid
+        this.initializeSVG();
+        
+        const cols = Math.floor(this.width / this.gridSize);
+        const rows = Math.floor(this.height / this.gridSize);
+        
+        this.vectors = [];
+        
+        for(let i = 0; i < rows; i++) {
+            for(let j = 0; j < cols; j++) {
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                
+                const zIndicator = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                zIndicator.setAttribute("fill", "none");
+                zIndicator.setAttribute("stroke", "white");
+                zIndicator.setAttribute("stroke-width", "1");
+                
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("stroke", "white");
+                line.setAttribute("stroke-width", "2");
+                
+                group.appendChild(zIndicator);
+                group.appendChild(line);
+                this.svg.appendChild(group);
+                
+                this.vectors.push({
+                    line: line,
+                    group: group,
+                    zIndicator: zIndicator,
+                    baseX: j * this.gridSize + this.gridSize/2,
+                    baseY: i * this.gridSize + this.gridSize/2,
+                    lastMagnitude: 0
+                });
+            }
+        }
+    }
+
+    removeWave(index) {
+        this.waves.splice(index, 1);
+    }
+
+    setPaused(isPaused) {
+        this.isPaused = isPaused;
+        if (isPaused) {
+            this.pauseTime = performance.now() * 0.001;
+        } else {
+            this.totalPausedTime += (performance.now() * 0.001) - this.pauseTime;
+        }
+    }
+
+    renderFrame(t) {
+        this.vectors.forEach((vectorObj) => {
+            const x = (vectorObj.baseX - this.width/2) / 100;
+            const y = (vectorObj.baseY - this.height/2) / 100;
+            
+            let dx = 0, dy = 0, dz = 0;
+            
+            this.waves.forEach(wave => {
+                const result = wave.evaluate(x, y, t);
+                dx += result.x;
+                dy += result.y;
+                dz += result.z || 0;
+            });
+            
+            const magnitude = Math.sqrt(dx*dx + dy*dy);
+            const hue = ((Math.atan2(dy, dx) + Math.PI) * 180 / Math.PI) % 360;
+            const saturation = Math.min(100, 50 + magnitude * 50);
+            const color = `hsl(${hue}, ${saturation}%, 50%)`;
+            const baseOpacity = Math.min(magnitude, 1);
+            
+            // Update vector line
+            const vectorLength = magnitude * this.gridSize * 0.5;
+            const angle = Math.atan2(dy, dx);
+            const endX = vectorObj.baseX + Math.cos(angle) * vectorLength;
+            const endY = vectorObj.baseY + Math.sin(angle) * vectorLength;
+            
+            vectorObj.line.setAttribute("x1", vectorObj.baseX);
+            vectorObj.line.setAttribute("y1", vectorObj.baseY);
+            vectorObj.line.setAttribute("x2", endX);
+            vectorObj.line.setAttribute("y2", endY);
+            vectorObj.line.setAttribute("stroke", color);
+            vectorObj.line.setAttribute("opacity", baseOpacity);
+
+            const zMagnitude = Math.abs(dz);
+            if (zMagnitude > 0.1) {
+                const scaleFactor = Math.min(1.5, this.gridSize / 30);
+                const baseRadius = this.gridSize * 0.45;
+                const radius = baseRadius * zMagnitude * scaleFactor;
+                const circleOpacity = Math.min(zMagnitude, 1);
+                
+                vectorObj.zIndicator.setAttribute("cx", vectorObj.baseX);
+                vectorObj.zIndicator.setAttribute("cy", vectorObj.baseY);
+                vectorObj.zIndicator.setAttribute("r", radius);
+                vectorObj.zIndicator.setAttribute("stroke", color);
+                vectorObj.zIndicator.setAttribute("opacity", circleOpacity);
+                
+                if (dz < 0) {
+                    vectorObj.zIndicator.setAttribute("stroke-dasharray", "4,4");
+                } else {
+                    vectorObj.zIndicator.removeAttribute("stroke-dasharray");
+                }
+            } else {
+                vectorObj.zIndicator.setAttribute("opacity", "0");
+            }
+        });
+    }
+
+    // Used for normal animation
+    animate() {
+        const now = performance.now();
+        const deltaTime = (now - this.lastFrameTime) / 1000;
+        this.lastFrameTime = now;
+        
+        if (!this.isPaused) {
+            this.currentTime += deltaTime;
+            const t = this.currentTime - this.totalPausedTime;
+            this.renderFrame(t);
+        }
+        
+        requestAnimationFrame(() => this.animate());
+    }
+
+    // Used for recording frames
+    forceRender() {
+        const t = this.currentTime - this.totalPausedTime;
+        this.renderFrame(t);
+    }
+}
+
+class WaveController {
+    constructor(visualizer) {
+        this.visualizer = visualizer;
+        this.waveList = document.getElementById('waveList');
+        this.nextColor = 0;
+        this.colors = ['#ff4444', '#44ff44', '#4444ff', '#ffff44', '#ff44ff', '#44ffff'];
+        this.selectedWaveEntry = null;
+        this.fps = 30;  // Match your monitor's refresh rate
+        
+        // Initialize frame downloader
+        this.frameDownloader = new FrameDownloader();
+        
+        // Initialize k-space map
+        this.kSpace = new KSpaceMap(document.getElementById('kSpace'), (kx, ky) => {
+            if (this.selectedWaveEntry) {
+                this.selectedWaveEntry.querySelector('.kx').value = kx.toFixed(2);
+                this.selectedWaveEntry.querySelector('.ky').value = ky.toFixed(2);
+                this.updateWaveFromEntry(this.selectedWaveEntry);
+            }
+        }, (index, kx, ky) => {
+            const waveDiv = this.waveList.children[index];
+            if (!waveDiv) {
+                return;
+            }
+            this.selectWaveEntry(waveDiv);
+            waveDiv.querySelector('.kx').value = kx.toFixed(2);
+            waveDiv.querySelector('.ky').value = ky.toFixed(2);
+            this.updateWaveFromEntry(waveDiv, { skipKSpace: true });
+        }, (index) => {
+            const waveDiv = this.waveList.children[index];
+            if (waveDiv) {
+                this.selectWaveEntry(waveDiv);
+            }
+        });
+        
+        this.addGlobalControls();
+        
+        document.getElementById('addWave').addEventListener('click', () => {
+            this.addWaveEntry();
+        });
+        
+        this.addWaveEntry();
+    }
+
+    addGlobalControls() {
+        const controlsDiv = document.querySelector('.controls-panel');
+        const presetControls = document.createElement('div');
+        presetControls.className = 'global-controls';
+        presetControls.innerHTML = `
+            <div class="preset-section">
+                <label for="wavePresets">Presets</label>
+                <select id="wavePresets" class="preset-select">
+                    <option value="">Choose a preset...</option>
+                    <option value="none">None</option>
+                    <option value="bloch-spiral">Bloch Spiral</option>
+                    <option value="neel-spiral">Néel Spiral</option>
+                    <option value="standing">Standing Wave</option>
+                    <option value="hexagonal">Hexagonal Pattern</option>
+                    <option value="square-lattice">Square Lattice</option>
+                    <option value="diagonal-cross">Diagonal Cross</option>
+                    <option value="triple-spiral">Triple Spiral</option>
+                </select>
+            </div>
+        `;
+
+        const visualizationControls = document.createElement('div');
+        visualizationControls.className = 'visualization-controls';
+        visualizationControls.innerHTML = `
+            <div class="visualization-toolbar">
+                <div class="control-section playback-controls">
+                    <div class="button-group">
+                        <button id="pausePlay" class="control-btn icon-btn" type="button">
+                            <span class="button-icon pause" aria-hidden="true"></span>
+                            <span class="button-label">Pause</span>
+                        </button>
+                        <button id="recordGif" class="control-btn icon-btn" type="button">
+                            <span class="button-icon record" aria-hidden="true"></span>
+                            <span class="button-label">Record Frames</span>
+                        </button>
+                    </div>
+                    <div id="recordingStatus" class="recording-status">
+                        Recording: <span id="frameCount">0/0</span> frames
+                    </div>
+                </div>
+
+                <div class="control-section grid-controls">
+                    <label for="gridSize" title="Grid density">Grid Size</label>
+                    <div class="input-group">
+                        <input type="range" id="gridSize" min="12" max="100" value="40" step="1">
+                        <span class="unit" id="gridSizeValue">40 px</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        controlsDiv.insertBefore(presetControls, document.getElementById('addWave'));
+        document.querySelector('.visualization-panel').appendChild(visualizationControls);
+        this.setupGlobalControlListeners();
+    }
+
+    setupGlobalControlListeners() {
+        const pauseBtn = document.getElementById('pausePlay');
+        pauseBtn.addEventListener('click', () => {
+            this.visualizer.isPaused = !this.visualizer.isPaused;
+            const icon = pauseBtn.querySelector('.button-icon');
+            const label = pauseBtn.querySelector('.button-label');
+            icon.className = `button-icon ${this.visualizer.isPaused ? 'play' : 'pause'}`;
+            label.textContent = this.visualizer.isPaused ? 'Play' : 'Pause';
+        });
+
+        const recordBtn = document.getElementById('recordGif');
+        recordBtn.addEventListener('click', () => {
+            if (!this.frameDownloader.isRecording) {
+                this.frameDownloader.startRecording(this.visualizer, this.fps * 2);
+            }
+        });
+
+        const gridSlider = document.getElementById('gridSize');
+        const gridVal = document.getElementById('gridSizeValue');
+        gridSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            this.visualizer.gridSize = val;
+            gridVal.textContent = `${val} px`;
+            this.visualizer.setupVectorsAndCircles();
+        });
+
+        const presetSelect = document.getElementById('wavePresets');
+        presetSelect.addEventListener('change', (e) => {
+            this.loadPreset(e.target.value);
+        });
+    }
+
+    calculateFramesForCycle() {
+        if (!this.visualizer.waves.length) {
+            return 0;
+        }
+        
+        // Find the highest frequency
+        let maxFreq = 0;
+        
+        this.visualizer.waves.forEach(wave => {
+            if (wave.freq > maxFreq) {
+                maxFreq = wave.freq;
+            }
+        });
+        
+        if (maxFreq === 0) {
+            return 0;
+        }
+        
+        // For one complete cycle (2π) at configured FPS:
+        // Period T = 2π/freq where freq is in Hz
+        // Number of frames = T * fps
+        // Therefore, frames = (2π/freq) * fps
+        return Math.ceil((2 * Math.PI / maxFreq) * this.fps);
+    }
+
+
+    startRecording() {
+        const framesNeeded = this.calculateFramesForCycle();
+        if (framesNeeded === 0) {
+            alert('No waves present or all frequencies are 0');
+            return;
+        }
+
+        console.log(`Recording ${framesNeeded} frames for one complete cycle at ${this.fps} FPS`);
+        this.frameDownloader.startRecording(this.visualizer, framesNeeded);
+    }
+
+    readNumber(waveDiv, selector, fallback = 0) {
+        const value = parseFloat(waveDiv.querySelector(selector).value);
+        return Number.isFinite(value) ? value : fallback;
+    }
+
+    formatNumber(value, digits = 2) {
+        if (!Number.isFinite(value)) {
+            return '0.00';
+        }
+
+        const formatted = value.toFixed(digits);
+        return formatted === '-0.00' ? '0.00' : formatted;
+    }
+
+    waveTypeLabel(type) {
+        switch (type) {
+            case 'bloch':
+                return 'Bloch';
+            case 'neel':
+                return 'Néel';
+            default:
+                return 'Plane';
+        }
+    }
+
+    updateWaveSummary(waveDiv) {
+        const index = Array.from(this.waveList.children).indexOf(waveDiv);
+        if (index < 0) {
+            return;
+        }
+
+        const type = waveDiv.querySelector('.wave-type').value;
+        const mode = waveDiv.querySelector('.wave-mode')?.value;
+        const kx = this.readNumber(waveDiv, '.kx');
+        const ky = this.readNumber(waveDiv, '.ky');
+        const freq = this.readNumber(waveDiv, '.freq');
+        const phase = this.readNumber(waveDiv, '.phase');
+        const amplitude = this.readNumber(waveDiv, '.amplitude', 1);
+        const title = `Wave ${index + 1}: ${this.waveTypeLabel(type)}${type === 'plane' ? ` ${mode}` : ''}`;
+        const meta = `k=(${this.formatNumber(kx)}, ${this.formatNumber(ky)}) | f=${this.formatNumber(freq, 1)} Hz | A=${this.formatNumber(amplitude, 1)} | phase=${this.formatNumber(phase, 2)}π`;
+
+        waveDiv.querySelector('.wave-summary-title').textContent = title;
+        waveDiv.querySelector('.wave-summary-meta').textContent = meta;
+    }
+
+    syncAllWavesFromEntries() {
+        this.visualizer.waves = [];
+        this.kSpace.clearAllVectors();
+        Array.from(this.waveList.children).forEach((waveDiv) => {
+            this.updateWaveFromEntry(waveDiv);
+        });
+        if (this.selectedWaveEntry) {
+            const selectedIndex = Array.from(this.waveList.children).indexOf(this.selectedWaveEntry);
+            if (selectedIndex >= 0) {
+                this.kSpace.setSelectedVector(selectedIndex);
+            }
+        }
+    }
+
+    setWaveExpanded(waveDiv, isExpanded) {
+        if (isExpanded) {
+            Array.from(this.waveList.children).forEach((entry) => {
+                if (entry !== waveDiv) {
+                    entry.classList.remove('expanded');
+                    entry.querySelector('.wave-summary')?.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        waveDiv.classList.toggle('expanded', isExpanded);
+        waveDiv.querySelector('.wave-summary')?.setAttribute('aria-expanded', String(isExpanded));
+    }
+
+    addWaveEntry() {
+        const waveDiv = document.createElement('div');
+        waveDiv.className = 'wave-entry';
+        const color = this.colors[this.nextColor % this.colors.length];
+        this.nextColor++;
+        waveDiv.dataset.color = color;
+        waveDiv.style.setProperty('--wave-color', color);
+        
+        waveDiv.innerHTML = `
+            <div class="wave-summary" role="button" tabindex="0" aria-expanded="false" aria-label="Select wave">
+                <span class="wave-color-dot" aria-hidden="true"></span>
+                <span class="wave-summary-title"></span>
+                <span class="wave-summary-meta"></span>
+            </div>
+            <div class="wave-details">
+                <div class="control-row">
+                    <label title="Wave type">Type:</label>
+                    <select class="wave-type wave-type-select">
+                        <option value="plane">Plane Wave</option>
+                        <option value="bloch">Bloch Wave</option>
+                        <option value="neel">Néel Wave</option>
+                    </select>
+                </div>
+                <div class="magnetic-controls" style="display: none;">
+                    <div class="control-row">
+                        <label title="Spin chirality">Chirality:</label>
+                        <select class="chirality">
+                            <option value="1">Right-handed</option>
+                            <option value="-1">Left-handed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="plane-wave-controls">
+                    <div class="control-row">
+                        <label title="Wave mode">Mode:</label>
+                        <select class="wave-mode">
+                            <option value="longitudinal">Longitudinal</option>
+                            <option value="transverse">Transverse</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <label title="Wavenumber x-component">kx:</label>
+                    <div class="input-group">
+                        <input type="number" class="kx" value="1" step="0.1">
+                        <span class="unit">2π/Å</span>
+                    </div>
+                    <label title="Wavenumber y-component">ky:</label>
+                    <div class="input-group">
+                        <input type="number" class="ky" value="0" step="0.1">
+                        <span class="unit">2π/Å</span>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <label title="Wave frequency">Freq:</label>
+                    <div class="input-group">
+                        <input type="number" class="freq" value="1" step="0.1">
+                        <span class="unit">Hz</span>
+                    </div>
+                    <label title="Wave phase">Phase:</label>
+                    <div class="input-group">
+                        <input type="number" class="phase" value="0" step="0.125">
+                        <span class="unit">π</span>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <label title="Wave amplitude">Amplitude:</label>
+                    <div class="input-group">
+                        <input type="number" class="amplitude" value="1" step="0.1">
+                        <span class="unit">a.u.</span>
+                    </div>
+                </div>
+                <button class="remove-btn" type="button">Remove Wave</button>
+            </div>
+        `;
+        
+        this.waveList.appendChild(waveDiv);
+        
+        const summary = waveDiv.querySelector('.wave-summary');
+        const typeSelect = waveDiv.querySelector('.wave-type');
+        const magneticControls = waveDiv.querySelector('.magnetic-controls');
+        const planeWaveControls = waveDiv.querySelector('.plane-wave-controls');
+        const freqInput = waveDiv.querySelector('.freq');
+
+        summary.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const shouldExpand = !waveDiv.classList.contains('expanded');
+            this.selectWaveEntry(waveDiv, { expand: shouldExpand, collapse: !shouldExpand });
+        });
+
+        summary.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                const shouldExpand = !waveDiv.classList.contains('expanded');
+                this.selectWaveEntry(waveDiv, { expand: shouldExpand, collapse: !shouldExpand });
+            }
+        });
+        
+        typeSelect.addEventListener('change', (e) => {
+            const isMagnetic = e.target.value !== 'plane';
+            magneticControls.style.display = isMagnetic ? 'block' : 'none';
+            planeWaveControls.style.display = isMagnetic ? 'none' : 'block';
+            freqInput.value = isMagnetic ? '0' : '1';
+            this.updateWaveFromEntry(waveDiv);
+        });
+        
+        waveDiv.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('remove-btn')) {
+                this.selectWaveEntry(waveDiv, { expand: true });
+            }
+        });
+        
+        waveDiv.querySelectorAll('input, select').forEach(input => {
+            input.addEventListener('input', () => this.updateWaveFromEntry(waveDiv));
+        });
+        
+        waveDiv.querySelector('.remove-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (this.selectedWaveEntry === waveDiv) {
+                this.selectedWaveEntry = null;
+            }
+            waveDiv.remove();
+            this.syncAllWavesFromEntries();
+            if (!this.selectedWaveEntry && this.waveList.firstElementChild) {
+                this.selectWaveEntry(this.waveList.firstElementChild, { expand: true });
+            }
+        });
+        
+        this.updateWaveFromEntry(waveDiv);
+        this.selectWaveEntry(waveDiv, { expand: true });
+    }
+
+    clearAllWaves() {
+        while (this.waveList.firstChild) {
+            this.waveList.firstChild.querySelector('.remove-btn').click();
+        }
+        this.selectedWaveEntry = null;
+        this.visualizer.waves = [];
+        this.kSpace.clearAllVectors();
+    }
+
+    loadPreset(presetName) {
+        this.clearAllWaves();
+        
+        switch (presetName) {
+            case 'none':
+                break;
+                
+            case 'bloch-spiral':
+                this.addMagneticWave('bloch', 1, 0, 1, 0, 1, 1);
+                this.addMagneticWave('bloch', 0, 1, 1, 0.5, 1, 1);
+                break;
+                
+            case 'neel-spiral':
+                this.addMagneticWave('neel', 1, 0, 1, 0, 1, 1);
+                this.addMagneticWave('neel', 0, 1, 1, 0.5, 1, 1);
+                break;
+                
+            case 'standing':
+                this.addMagneticWave('plane', 1, 0, 1, 0, 0.5, 1, 'longitudinal');
+                this.addMagneticWave('plane', -1, 0, 1, 0, 0.5, 1, 'longitudinal');
+                break;
+
+            case 'hexagonal':
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * Math.PI) / 3;
+                    this.addMagneticWave('plane', 
+                        Math.cos(angle), 
+                        Math.sin(angle), 
+                        1, 
+                        0,
+                        0.3,
+                        1,
+                        'longitudinal'
+                    );
+                }
+                break;
+
+            case 'square-lattice':
+                this.addMagneticWave('plane', 1, 0, 1, 0, 0.5, 1, 'longitudinal');
+                this.addMagneticWave('plane', -1, 0, 1, 0, 0.5, 1, 'longitudinal');
+                this.addMagneticWave('plane', 0, 1, 1, 0, 0.5, 1, 'longitudinal');
+                this.addMagneticWave('plane', 0, -1, 1, 0, 0.5, 1, 'longitudinal');
+                break;
+
+            case 'diagonal-cross':
+                this.addMagneticWave('plane', 1, 1, 1, 0, 0.35, 1, 'longitudinal');
+                this.addMagneticWave('plane', -1, 1, 1, 0, 0.35, 1, 'longitudinal');
+                this.addMagneticWave('plane', 1, -1, 1, 0, 0.35, 1, 'longitudinal');
+                this.addMagneticWave('plane', -1, -1, 1, 0, 0.35, 1, 'longitudinal');
+                break;
+
+            case 'triple-spiral':
+                for (let i = 0; i < 3; i++) {
+                    const angle = (i * 2 * Math.PI) / 3;
+                    this.addMagneticWave('bloch', 
+                        Math.cos(angle), 
+                        Math.sin(angle), 
+                        1, 
+                        angle / Math.PI, 
+                        0.4,
+                        1
+                    );
+                }
+                break;
+        }
+    }
+
+    addMagneticWave(type, kx, ky, freq = 0, phase, amplitude, chirality = 1, mode = 'longitudinal') {
+        this.addWaveEntry();
+        const wave = this.waveList.lastElementChild;
+        wave.querySelector('.wave-type').value = type;
+        wave.querySelector('.kx').value = kx.toFixed(2);
+        wave.querySelector('.ky').value = ky.toFixed(2);
+        wave.querySelector('.freq').value = type === 'plane' ? freq : 0;
+        wave.querySelector('.phase').value = phase.toFixed(3);
+        wave.querySelector('.amplitude').value = amplitude;
+        
+        const magneticControls = wave.querySelector('.magnetic-controls');
+        const planeWaveControls = wave.querySelector('.plane-wave-controls');
+        
+        if (type !== 'plane') {
+            magneticControls.style.display = 'block';
+            planeWaveControls.style.display = 'none';
+            wave.querySelector('.chirality').value = chirality;
+        } else {
+            magneticControls.style.display = 'none';
+            planeWaveControls.style.display = 'block';
+            wave.querySelector('.wave-mode').value = mode;
+        }
+        
+        this.updateWaveFromEntry(wave);
+    }
+updateWaveFromEntry(waveDiv, options = {}) {
+        const index = Array.from(this.waveList.children).indexOf(waveDiv);
+        if (index < 0) {
+            return;
+        }
+        const type = waveDiv.querySelector('.wave-type').value;
+        const kx = this.readNumber(waveDiv, '.kx');
+        const ky = this.readNumber(waveDiv, '.ky');
+        const freq = this.readNumber(waveDiv, '.freq');
+        const phase = this.readNumber(waveDiv, '.phase') * Math.PI;
+        const amplitude = this.readNumber(waveDiv, '.amplitude', 1);
+        const chirality = parseInt(waveDiv.querySelector('.chirality')?.value || 1);
+        const isLongitudinal = type === 'plane' && 
+            waveDiv.querySelector('.wave-mode')?.value === 'longitudinal';
+
+        const wave = new PlaneWave(kx, ky, freq, phase, amplitude, type, chirality, isLongitudinal);
+        
+        if (index >= this.visualizer.waves.length) {
+            this.visualizer.waves.push(wave);
+        } else {
+            this.visualizer.waves[index] = wave;
+        }
+
+        this.updateWaveSummary(waveDiv);
+        if (!options.skipKSpace) {
+            this.kSpace.updateVector(index, kx, ky, waveDiv.dataset.color || this.colors[index % this.colors.length]);
+        }
+    }
+
+    selectWaveEntry(waveDiv, options = {}) {
+        const previousWaveEntry = this.selectedWaveEntry;
+        if (this.selectedWaveEntry) {
+            this.selectedWaveEntry.classList.remove('selected');
+        }
+        this.selectedWaveEntry = waveDiv;
+        waveDiv.classList.add('selected');
+        if (options.expand) {
+            this.setWaveExpanded(waveDiv, true);
+        } else if (options.collapse) {
+            this.setWaveExpanded(waveDiv, false);
+        } else if (previousWaveEntry && previousWaveEntry !== waveDiv) {
+            this.setWaveExpanded(previousWaveEntry, false);
+        }
+        const index = Array.from(this.waveList.children).indexOf(waveDiv);
+        if (index >= 0) {
+            this.kSpace.setSelectedVector(index);
+        }
+    }
+}
+
+        // Initialize the application
+        const visualizer = new WaveVisualizer();
+        const controller = new WaveController(visualizer);
+    </script>
+  </body>
+</html>
